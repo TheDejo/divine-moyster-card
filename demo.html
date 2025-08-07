@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MoysterCard Fare Calculator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 2rem;
+    }
+    textarea {
+      width: 100%;
+      max-width: 600px;
+    }
+    button {
+      margin-top: 0.5rem;
+      padding: 0.5rem 1rem;
+      font-size: 1rem;
+    }
+    #totalFare {
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>MoysterCard Fare Calculator</h1>
+  <p>Create journeys using the form below. Choose a day of the week, time,
+    origin zone and destination zone, then press <em>Add Journey</em> to
+    include it in the list. When you are finished adding journeys, press
+    <em>Compute Total Fare</em> to see the cost including peak/off‑peak
+    pricing and daily/weekly caps.</p>
+
+  <div id="journeyForm">
+    <label for="daySelect">Day:</label>
+    <select id="daySelect">
+      <option value="Monday">Monday</option>
+      <option value="Tuesday">Tuesday</option>
+      <option value="Wednesday">Wednesday</option>
+      <option value="Thursday">Thursday</option>
+      <option value="Friday">Friday</option>
+      <option value="Saturday">Saturday</option>
+      <option value="Sunday">Sunday</option>
+    </select>
+    <label for="timeSelect">Time:</label>
+    <select id="timeSelect" style="min-width: 6rem;">
+      <option value="00:00">00:00</option>
+      <option value="00:30">00:30</option>
+      <option value="01:00">01:00</option>
+      <option value="01:30">01:30</option>
+      <option value="02:00">02:00</option>
+      <option value="02:30">02:30</option>
+      <option value="03:00">03:00</option>
+      <option value="03:30">03:30</option>
+      <option value="04:00">04:00</option>
+      <option value="04:30">04:30</option>
+      <option value="05:00">05:00</option>
+      <option value="05:30">05:30</option>
+      <option value="06:00">06:00</option>
+      <option value="06:30">06:30</option>
+      <option value="07:00">07:00</option>
+      <option value="07:30">07:30</option>
+      <option value="08:00">08:00</option>
+      <option value="08:30">08:30</option>
+      <option value="09:00">09:00</option>
+      <option value="09:30">09:30</option>
+      <option value="10:00">10:00</option>
+      <option value="10:30">10:30</option>
+      <option value="11:00">11:00</option>
+      <option value="11:30">11:30</option>
+      <option value="12:00">12:00</option>
+      <option value="12:30">12:30</option>
+      <option value="13:00">13:00</option>
+      <option value="13:30">13:30</option>
+      <option value="14:00">14:00</option>
+      <option value="14:30">14:30</option>
+      <option value="15:00">15:00</option>
+      <option value="15:30">15:30</option>
+      <option value="16:00">16:00</option>
+      <option value="16:30">16:30</option>
+      <option value="17:00">17:00</option>
+      <option value="17:30">17:30</option>
+      <option value="18:00">18:00</option>
+      <option value="18:30">18:30</option>
+      <option value="19:00">19:00</option>
+      <option value="19:30">19:30</option>
+      <option value="20:00">20:00</option>
+      <option value="20:30">20:30</option>
+      <option value="21:00">21:00</option>
+      <option value="21:30">21:30</option>
+      <option value="22:00">22:00</option>
+      <option value="22:30">22:30</option>
+      <option value="23:00">23:00</option>
+      <option value="23:30">23:30</option>
+    </select>
+    <label for="fromZoneSelect">From:</label>
+    <select id="fromZoneSelect">
+      <option value="1">1</option>
+      <option value="2">2</option>
+    </select>
+    <label for="toZoneSelect">To:</label>
+    <select id="toZoneSelect">
+      <option value="1">1</option>
+      <option value="2">2</option>
+    </select>
+    <button id="addJourneyBtn">Add Journey</button>
+  </div>
+
+  <h2>Journeys</h2>
+  <table id="journeysTable" border="1" cellpadding="5" cellspacing="0">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Day</th>
+        <th>Time</th>
+        <th>From</th>
+        <th>To</th>
+        <th>Delete</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <button id="computeBtn">Compute Total Fare</button>
+  <p>Total Fare: <span id="totalFare">-</span></p>
+
+  <script type="module">
+    import { computeTotalFare } from './dist-esm/computeFare.js';
+    
+    const TIME_INTERVAL_MINUTES = 30;
+    const BASE_WEEK_START = '2025-07-07';
+    const DAY_OFFSETS = {
+      Monday: 0,
+      Tuesday: 1,
+      Wednesday: 2,
+      Thursday: 3,
+      Friday: 4,
+      Saturday: 5,
+      Sunday: 6,
+    };
+
+    const journeys = [];
+    const daySelect = document.getElementById('daySelect');
+    const timeSelect = document.getElementById('timeSelect');
+    const fromZoneSelect = document.getElementById('fromZoneSelect');
+    const toZoneSelect = document.getElementById('toZoneSelect');
+    const journeysTableBody = document.getElementById('journeysTable').querySelector('tbody');
+
+    timeSelect.selectedIndex = 0;
+    document.getElementById('addJourneyBtn').addEventListener('click', () => {
+      const day = daySelect.value;
+      const time = timeSelect.value;
+      const fromZone = parseInt(fromZoneSelect.value, 10);
+      const toZone = parseInt(toZoneSelect.value, 10);
+      
+      if (!time) {
+        alert('Please select a time');
+        return;
+      }
+      
+      const baseDate = new Date(`${BASE_WEEK_START}T00:00:00`);
+      const offsetDays = DAY_OFFSETS[day];
+      baseDate.setDate(baseDate.getDate() + offsetDays);
+      const [hh, mm] = time.split(':');
+      baseDate.setHours(parseInt(hh, 10), parseInt(mm, 10), 0, 0);
+      const journey = { dateTime: baseDate.toISOString(), fromZone, toZone };
+      
+      journeys.push(journey);
+      const row = document.createElement('tr');
+      const indexCell = document.createElement('td');
+      indexCell.textContent = journeys.length.toString();
+      const dayCell = document.createElement('td');
+      dayCell.textContent = day;
+      const timeCell = document.createElement('td');
+      timeCell.textContent = time;
+      const fromCell = document.createElement('td');
+      fromCell.textContent = String(fromZone);
+      const toCell = document.createElement('td');
+      toCell.textContent = String(toZone);
+      const delCell = document.createElement('td');
+      const delBtn = document.createElement('button');
+      delBtn.textContent = 'X';
+      delBtn.setAttribute('data-index', (journeys.length - 1).toString());
+      delBtn.addEventListener('click', (e) => {
+        const idx = parseInt(delBtn.getAttribute('data-index'), 10);
+        journeys.splice(idx, 1);
+        journeysTableBody.removeChild(row);
+        Array.from(journeysTableBody.children).forEach((r, i) => {
+          r.children[0].textContent = (i + 1).toString();
+          const btn = r.children[r.children.length - 1].querySelector('button');
+          btn.setAttribute('data-index', i.toString());
+        });
+      });
+      delCell.appendChild(delBtn);
+      row.appendChild(indexCell);
+      row.appendChild(dayCell);
+      row.appendChild(timeCell);
+      row.appendChild(fromCell);
+      row.appendChild(toCell);
+      row.appendChild(delCell);
+      journeysTableBody.appendChild(row);
+      
+      timeSelect.selectedIndex = 0;
+    });
+
+    document.getElementById('computeBtn').addEventListener('click', () => {
+      const output = document.getElementById('totalFare');
+      try {
+        const total = computeTotalFare(journeys);
+        output.textContent = String(total);
+      } catch (err) {
+        output.textContent = 'Error: ' + err.message;
+      }
+    });
+  </script>
+</body>
+</html>

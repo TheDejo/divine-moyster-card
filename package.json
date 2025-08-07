@@ -1,0 +1,18 @@
+{
+  "name": "divine-moyster-card",
+  "version": "1.0.0",
+  "description": "MoysterCard fare calculation engine",
+  "main": "dist/computeFare.js",
+  "license": "MIT",
+  "scripts": {
+    "test": "jest",
+    "build": "tsc --target es2020 --module es2020 --outDir dist-esm --moduleResolution node computeFare.ts config.ts helpers.ts && tsc --target es2020 --module commonjs --outDir dist --moduleResolution node computeFare.ts config.ts helpers.ts"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": ["**/__tests__/**/*.test.js"]
+  }
+} 
